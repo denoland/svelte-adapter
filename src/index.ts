@@ -173,7 +173,14 @@ export default function denoAdapter(): Adapter {
 }
 
 async function walk(dir: string, result: string[]): Promise<void> {
-  for (const entry of await fsp.readdir(dir, { withFileTypes: true })) {
+  const entries = await fsp.readdir(dir, { withFileTypes: true }).catch(
+    (error) => {
+      // SvelteKit projects do not need to have a static directory.
+      if (error?.code === "ENOENT") return [];
+      throw error;
+    },
+  );
+  for (const entry of entries) {
     if (entry.isDirectory()) {
       await walk(path.join(dir, entry.name), result);
     } else if (entry.isFile()) {
